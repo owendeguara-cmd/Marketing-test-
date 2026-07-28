@@ -1,0 +1,509 @@
+/*
+ * Component-level styles: prediction bands, the faceted timeline, the evidence list,
+ * the delay chain and the editor grid.
+ *
+ * Mark geometry follows the chart spec — thin marks, 4px rounded data-ends, ≥8px
+ * markers, a 2px surface ring where marks overlap, and hit targets larger than the
+ * mark they cover.
+ */
+
+/* ------------------------------------------------------- prediction bands */
+
+.prediction--active {
+  border-color: var(--accent-dim);
+}
+
+.prediction__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.prediction__headline {
+  margin: 0 0 1rem;
+  font-size: 1rem;
+  color: var(--text-secondary);
+}
+
+.prediction__headline strong {
+  color: var(--text-primary);
+}
+
+.prediction__actions {
+  margin-top: 1rem;
+}
+
+.bands {
+  margin: 0;
+}
+
+.bands__track {
+  position: relative;
+  height: 2.2rem;
+  background: var(--surface-2);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.bands__band {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 1.1rem;
+  border-radius: 4px;
+  /* 2px surface ring so nested bands stay separable where they overlap. */
+  box-shadow: 0 0 0 2px var(--surface-2);
+}
+
+.bands__marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+}
+
+.bands__marker--now {
+  background: var(--text-muted);
+}
+
+.bands__marker--release {
+  background: var(--accent);
+  transform: translateX(-2px);
+}
+
+.bands__axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  margin-top: 0.3rem;
+}
+
+.bands__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.1rem;
+  margin-top: 0.6rem;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+/* ------------------------------------------------------------- timeline */
+
+.timeline {
+  position: relative;
+  min-width: 44rem;
+  padding: 1.75rem 0 0.5rem;
+}
+
+.timeline__grid {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--border);
+}
+
+.timeline__grid span {
+  position: absolute;
+  top: 0;
+  left: 0.25rem;
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.timeline__row {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  padding-block: 0.35rem;
+}
+
+.timeline__label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-align: right;
+}
+
+.timeline__track {
+  position: relative;
+  height: 1.6rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.timeline__dot {
+  position: absolute;
+  top: 50%;
+  /* Hit target is 22px; the visible mark is 10px. The button itself stays fully
+   * transparent — only the ::after carries colour, or the hit area paints as a
+   * coloured square behind every dot. */
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.timeline__dot::after {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  /* Both driven by a custom property set per-dot by the component. */
+  background: var(--dot-fill);
+  border: 2px solid var(--dot-color);
+  box-shadow: 0 0 0 2px var(--surface-1);
+  transition: transform 90ms ease-out;
+}
+
+.timeline__empty {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.timeline__dot--delay::after {
+  border-radius: 2px;
+  transform: rotate(45deg);
+}
+
+.timeline__dot:hover::after,
+.timeline__dot:focus-visible::after {
+  transform: scale(1.35);
+}
+
+.timeline__dot--delay:hover::after {
+  transform: rotate(45deg) scale(1.35);
+}
+
+.timeline__tooltip {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.timeline__tooltip p {
+  margin: 0 0 0.2rem;
+}
+
+/* --------------------------------------------------- GTA VI calendar track */
+
+.calendar {
+  position: relative;
+  min-height: 9rem;
+  margin-top: 1.5rem;
+  padding-bottom: 1rem;
+}
+
+.calendar__line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: var(--border-strong);
+}
+
+.calendar__marker {
+  position: absolute;
+  top: -1.4rem;
+  width: 2px;
+  height: 1.4rem;
+  background: var(--accent);
+}
+
+.calendar__marker--now {
+  background: var(--text-secondary);
+}
+
+.calendar__marker span {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.calendar__marker--release span {
+  transform: translateX(-100%);
+}
+
+.calendar__event {
+  position: absolute;
+  transform: translateX(-4px);
+  max-width: 11rem;
+}
+
+.calendar__dot {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--series-5);
+  margin-top: -3px;
+}
+
+.calendar__event--delay .calendar__dot {
+  background: var(--status-bad);
+  border-radius: 2px;
+  transform: rotate(45deg);
+}
+
+.calendar__caption {
+  display: block;
+  font-size: 0.68rem;
+  line-height: 1.3;
+  margin-top: 0.25rem;
+  white-space: normal;
+}
+
+/* -------------------------------------------------------------- evidence */
+
+.evidence {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.evidence__item {
+  border-top: 1px solid var(--border);
+  padding-top: 0.7rem;
+}
+
+.evidence__bar {
+  height: 4px;
+  background: var(--surface-3);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: 0.45rem;
+}
+
+.evidence__bar span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+}
+
+.evidence__title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+}
+
+.evidence__weight {
+  margin-left: auto;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.evidence__meta,
+.evidence__rationale,
+.evidence__breakdown {
+  margin: 0.2rem 0 0;
+  font-size: 0.73rem;
+  color: var(--text-secondary);
+}
+
+.evidence__breakdown {
+  color: var(--text-muted);
+  font-size: 0.68rem;
+}
+
+.caveats {
+  margin-top: 1.1rem;
+  border-top: 1px solid var(--border);
+  padding-top: 0.8rem;
+}
+
+.caveats ul {
+  margin: 0.4rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+.caveats li {
+  margin-bottom: 0.3rem;
+}
+
+/* ----------------------------------------------------------- delay chain */
+
+.delay-chain {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.delay-chain__row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.3rem;
+  border-top: 1px solid var(--border);
+  padding-top: 0.7rem;
+}
+
+@media (min-width: 700px) {
+  .delay-chain__row {
+    grid-template-columns: 12rem minmax(0, 1fr);
+    gap: 0.9rem;
+    align-items: start;
+  }
+}
+
+.delay-chain__game {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.delay-chain__steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.7rem;
+  align-items: baseline;
+}
+
+.delay-chain__steps li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.delay-chain__date {
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.delay-chain__date--final {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.delay-chain__arrow {
+  color: var(--text-muted);
+  margin-left: 0.2rem;
+}
+
+/* ------------------------------------------------------------- events UI */
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: flex-end;
+  margin: 1rem 0;
+}
+
+.filters__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 11rem;
+}
+
+.filters__check {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  padding-bottom: 0.45rem;
+}
+
+.notes-cell {
+  min-width: 18rem;
+  max-width: 26rem;
+  color: var(--text-secondary);
+}
+
+.editor-grid {
+  display: grid;
+  gap: 0 1rem;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 700px) {
+  .editor-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.field__error {
+  font-size: 0.72rem;
+  color: var(--status-bad);
+}
+
+.table--compact {
+  min-width: 42rem;
+}
+
+/* ------------------------------------------------------------- history */
+
+.band-list {
+  list-style: none;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  font-size: 0.83rem;
+}
+
+.band-list li {
+  padding: 0.25rem 0;
+  border-bottom: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+
+.band-list--previous {
+  color: var(--text-secondary);
+}
+
+.details {
+  margin-top: 1rem;
+  border-top: 1px solid var(--border);
+  padding-top: 0.7rem;
+}
+
+.details summary {
+  cursor: pointer;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.weights-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.4rem 1rem;
+  margin: 0.7rem 0 0;
+  font-size: 0.75rem;
+}
+
+.weights-list dt {
+  color: var(--text-muted);
+}
+
+.weights-list dd {
+  margin: 0 0 0.3rem;
+  color: var(--text-primary);
+}
