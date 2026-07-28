@@ -12,6 +12,7 @@ import {
   useSeededDatabase,
   useSnapshots,
 } from './hooks/useAppData.ts';
+import type { ModelId } from './domain/types.ts';
 import { daysBetween } from './domain/derive.ts';
 import { formatDate } from './lib/format.ts';
 import { repository } from './db/repository.ts';
@@ -39,6 +40,9 @@ export function App() {
   const needsVerification = useNeedsVerificationCount();
   const [weights, setWeights, resetWeights] = useModelWeights();
   const [tab, setTab] = useState<TabId>('predictions');
+  // Lifted so the timeline's forecast overlay shows the same model the predictions
+  // tab is set to, rather than the two views disagreeing about what is being shown.
+  const [modelId, setModelId] = useState<ModelId>('blended');
 
   const asOf = today();
   const gtaVi = releases?.find((release) => release.game === 'GTA_VI');
@@ -123,6 +127,8 @@ export function App() {
                   onWeightsReset={resetWeights}
                   asOf={asOf}
                   targetReleaseDate={targetReleaseDate}
+                  modelId={modelId}
+                  onModelChange={setModelId}
                 />
               )}
               {tab === 'timeline' && (
@@ -130,6 +136,8 @@ export function App() {
                   events={events}
                   asOf={asOf}
                   targetReleaseDate={targetReleaseDate}
+                  weights={weights}
+                  modelId={modelId}
                 />
               )}
               {tab === 'comparison' && (

@@ -27,6 +27,8 @@ interface Props {
   onWeightsReset: () => void;
   asOf: IsoDate;
   targetReleaseDate: IsoDate;
+  modelId: ModelId;
+  onModelChange: (modelId: ModelId) => void;
 }
 
 export function PredictionsView({
@@ -36,8 +38,9 @@ export function PredictionsView({
   onWeightsReset,
   asOf,
   targetReleaseDate,
+  modelId,
+  onModelChange,
 }: Props) {
-  const [modelId, setModelId] = useState<ModelId>('blended');
   const [selected, setSelected] = useState<EventType | null>(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
 
@@ -92,7 +95,7 @@ export function PredictionsView({
                   type="button"
                   className={`button ${id === modelId ? 'button--primary' : ''}`}
                   aria-pressed={id === modelId}
-                  onClick={() => setModelId(id)}
+                  onClick={() => onModelChange(id)}
                 >
                   {id === 'historical' ? 'Historical' : id === 'gtavi_evidence' ? 'GTA VI only' : 'Blended'}
                 </button>

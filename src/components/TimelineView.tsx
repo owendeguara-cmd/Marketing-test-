@@ -11,15 +11,25 @@
  */
 
 import { useMemo, useState, type CSSProperties } from 'react';
-import type { CampaignEvent, IsoDate } from '../domain/types.ts';
-import { EVENT_TYPE_LABELS, GAME_LABELS, GAMES } from '../domain/types.ts';
+import type { CampaignEvent, IsoDate, ModelId, ModelWeights } from '../domain/types.ts';
+import { EVENT_TYPE_LABELS, GAME_LABELS, GAMES, MODEL_LABELS } from '../domain/types.ts';
 import { daysBetween } from '../domain/derive.ts';
-import { formatDate, formatDaysBefore, GAME_SERIES_COLOR } from '../lib/format.ts';
+import { predictAllMilestones } from '../models/index.ts';
+import {
+  bandColor,
+  formatBandRange,
+  formatDate,
+  formatDaysBefore,
+  formatProbability,
+  GAME_SERIES_COLOR,
+} from '../lib/format.ts';
 
 interface Props {
   events: CampaignEvent[];
   asOf: IsoDate;
   targetReleaseDate: IsoDate;
+  weights: ModelWeights;
+  modelId: ModelId;
 }
 
 interface HoverState {
@@ -28,8 +38,22 @@ interface HoverState {
   y: number;
 }
 
-export function TimelineView({ events, asOf, targetReleaseDate }: Props) {
+export function TimelineView({
+  events,
+  asOf,
+  targetReleaseDate,
+  weights,
+  modelId,
+}: Props) {
   const [hover, setHover] = useState<HoverState | null>(null);
+
+  // The forecasts belong on this axis, not just on the predictions tab: the point of
+  // plotting five campaigns in days-before-release is to see where GTA VI's remaining
+  // beats are expected to land against where earlier campaigns actually put theirs.
+  const forecasts = useMemo(
+    () => predictAllMilestones({ events, weights, asOf, targetReleaseDate }, modelId),
+    [events, weights, asOf, targetReleaseDate, modelId],
+  );
 
   const withDays = useMemo(
     () => events.filter((event) => event.daysBeforeRelease !== null),
@@ -70,7 +94,9 @@ export function TimelineView({ events, asOf, targetReleaseDate }: Props) {
         <p className="panel__note">
           Each row is one campaign; each dot is one marketing beat, positioned by how many
           days before that game&rsquo;s then-current release date it landed. Release day is the
-          right edge. Hollow dots were aimed at a release date that later moved.
+          right edge. Hollow dots were aimed at a release date that later moved. The bars
+          beneath are GTA VI&rsquo;s <strong>forecast</strong> beats on the same axis, so you can
+          read them against where earlier campaigns actually landed.
           {windowOnly > 0 && (
             <>
               {' '}
@@ -147,6 +173,58 @@ export function TimelineView({ events, asOf, targetReleaseDate }: Props) {
               </div>
             ))}
 
+            {forecasts.length > 0 && (
+              <div className="timeline__forecast">
+                <div className="timeline__row timeline__row--divider">
+                  <div className="timeline__label timeline__label--forecast">
+                    GTA VI forecast
+                  </div>
+                  <div className="timeline__track timeline__track--bare" />
+                </div>
+
+                {forecasts.map((forecast) => {
+                  const band95 = forecast.bands.find((b) => b.probability === 0.95);
+                  const band80 = forecast.bands.find((b) => b.probability === 0.8);
+                  const band50 = forecast.bands.find((b) => b.probability === 0.5);
+                  return (
+                    <div className="timeline__row" key={forecast.targetEventType}>
+                      <div className="timeline__label timeline__label--forecast">
+                        {EVENT_TYPE_LABELS[forecast.targetEventType]}
+                        {forecast.sampleSize < 3 && (
+                          <span className="timeline__thin" title="Fewer than 3 timing samples">
+                            {' '}
+                            ⚠
+                          </span>
+                        )}
+                      </div>
+                      <div className="timeline__track timeline__track--bare">
+                        {[band95, band80, band50].map(
+                          (band) =>
+                            band && (
+                              <div
+                                key={band.probability}
+                                className="timeline__band"
+                                style={{
+                                  left: `${toPercent(band.startDaysBefore)}%`,
+                                  width: `${Math.max(
+                                    0.4,
+                                    toPercent(band.endDaysBefore) - toPercent(band.startDaysBefore),
+                                  )}%`,
+                                  background: bandColor(band.probability),
+                                }}
+                                title={`${EVENT_TYPE_LABELS[forecast.targetEventType]} — ${formatProbability(
+                                  band.probability,
+                                )}: ${formatBandRange(band)}`}
+                              />
+                            ),
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
             {hover && (
               <div
                 className="chart-tooltip timeline__tooltip"
@@ -176,6 +254,19 @@ export function TimelineView({ events, asOf, targetReleaseDate }: Props) {
                 aria-hidden="true"
               />
               {GAME_LABELS[game]}
+            </span>
+          ))}
+        </div>
+        <div className="legend">
+          <span className="legend__item muted">Forecast bands ({MODEL_LABELS[modelId]}):</span>
+          {[0.5, 0.8, 0.95].map((probability) => (
+            <span className="legend__item" key={probability}>
+              <span
+                className="legend__swatch"
+                style={{ background: bandColor(probability) }}
+                aria-hidden="true"
+              />
+              {formatProbability(probability)}
             </span>
           ))}
         </div>

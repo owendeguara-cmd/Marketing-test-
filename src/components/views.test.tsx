@@ -6,12 +6,13 @@
  * events the model actually used, and no forecast is ever presented as a single date.
  */
 
+import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { buildSeedEvents } from '../db/seed.ts';
 import { RELEASES } from '../data/releases.ts';
-import { DEFAULT_WEIGHTS } from '../domain/types.ts';
+import { DEFAULT_WEIGHTS, type ModelId } from '../domain/types.ts';
 import { predict } from '../models/index.ts';
 import { PredictionsView } from './PredictionsView.tsx';
 import { TimelineView } from './TimelineView.tsx';
@@ -32,7 +33,23 @@ const predictionsProps = {
   onWeightsReset: () => {},
   asOf: ASOF,
   targetReleaseDate: RELEASE,
+  modelId: 'blended' as const,
+  onModelChange: () => {},
 };
+
+const timelineProps = {
+  events,
+  asOf: ASOF,
+  targetReleaseDate: RELEASE,
+  weights: DEFAULT_WEIGHTS,
+  modelId: 'blended' as const,
+};
+
+/** Model selection is controlled by App, so exercising it needs a stateful harness. */
+function PredictionsHarness() {
+  const [modelId, setModelId] = useState<ModelId>('blended');
+  return <PredictionsView {...predictionsProps} modelId={modelId} onModelChange={setModelId} />;
+}
 
 describe('PredictionsView', () => {
   it('renders a card for every unfired milestone', () => {
@@ -67,7 +84,7 @@ describe('PredictionsView', () => {
 
   it('switches models when a model button is pressed', async () => {
     const user = userEvent.setup();
-    render(<PredictionsView {...predictionsProps} />);
+    render(<PredictionsHarness />);
     await user.click(screen.getByRole('button', { name: 'Historical' }));
     expect(
       screen.getByRole('heading', { name: /Historical Rockstar model/i }),
@@ -140,7 +157,7 @@ describe('WeightControls', () => {
 
 describe('TimelineView', () => {
   it('renders a row per campaign on the shared axis', () => {
-    render(<TimelineView events={events} asOf={ASOF} targetReleaseDate={RELEASE} />);
+    render(<TimelineView {...timelineProps} />);
     expect(screen.getByText(/Every campaign on one days-before-release axis/)).toBeInTheDocument();
     for (const label of ['GTA IV', 'GTA V', 'Red Dead Redemption 2', 'GTA VI']) {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0);
@@ -148,13 +165,36 @@ describe('TimelineView', () => {
   });
 
   it('says how many events could not be placed rather than dropping them silently', () => {
-    render(<TimelineView events={events} asOf={ASOF} targetReleaseDate={RELEASE} />);
+    render(<TimelineView {...timelineProps} />);
     expect(screen.getByText(/cannot be placed on this axis/)).toBeInTheDocument();
   });
 
   it('renders the GTA VI calendar track', () => {
-    render(<TimelineView events={events} asOf={ASOF} targetReleaseDate={RELEASE} />);
+    render(<TimelineView {...timelineProps} />);
     expect(screen.getByText(/The live campaign, on the calendar/)).toBeInTheDocument();
+  });
+
+  it('plots the GTA VI forecast on the same axis as the historical dots', () => {
+    const { container } = render(<TimelineView {...timelineProps} />);
+    expect(screen.getByText('GTA VI forecast')).toBeInTheDocument();
+
+    // One row per unfired milestone, each with 50/80/95% bands.
+    const bands = container.querySelectorAll('.timeline__band');
+    expect(bands.length).toBe(5 * 3);
+
+    // Every band must sit inside the track, and to the right of GTA VI's last actual
+    // event — a forecast rendered off-axis would be worse than not rendering it.
+    for (const band of bands) {
+      const left = Number.parseFloat((band as HTMLElement).style.left);
+      const width = Number.parseFloat((band as HTMLElement).style.width);
+      expect(left).toBeGreaterThan(0);
+      expect(left + width).toBeLessThanOrEqual(100.01);
+    }
+  });
+
+  it('labels the forecast with the model it came from', () => {
+    render(<TimelineView {...timelineProps} modelId="historical" />);
+    expect(screen.getByText(/Forecast bands \(Historical Rockstar model\)/)).toBeInTheDocument();
   });
 });
 

@@ -163,6 +163,48 @@
   transition: transform 90ms ease-out;
 }
 
+/* Forecast overlay: GTA VI's predicted beats on the same days-before-release axis as
+ * the historical dots above, so the two read against each other. Bands use the same
+ * validated ordinal ramp as the prediction cards — probability is ordered magnitude,
+ * not identity — and are visually distinguished from fact by the dashed rule and the
+ * italic labels. */
+.timeline__forecast {
+  margin-top: 0.2rem;
+}
+
+.timeline__row--divider {
+  border-top: 1px dashed var(--border-strong);
+  padding-top: 0.5rem;
+  margin-top: 0.35rem;
+}
+
+.timeline__label--forecast {
+  font-weight: 600;
+  font-style: italic;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+
+.timeline__track--bare {
+  border-bottom: 0;
+  height: 1.15rem;
+}
+
+.timeline__band {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 0.55rem;
+  border-radius: 4px;
+  /* 2px surface ring so nested bands stay separable where they overlap. */
+  box-shadow: 0 0 0 2px var(--surface-1);
+}
+
+.timeline__thin {
+  color: var(--status-warn);
+  font-style: normal;
+}
+
 .timeline__empty {
   position: absolute;
   left: 0;
